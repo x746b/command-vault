@@ -35,10 +35,12 @@ If an existing checkout uses `.venv-v2`, use `UV_PROJECT_ENVIRONMENT=.venv-v2 uv
 activate `.venv-v2/bin/activate` instead. The examples below assume the selected environment is active.
 
 Alternatively, install the currently published [PyPI release](https://pypi.org/project/command-vault-mcp/0.9.1/)
-in an activated, pip-enabled virtual environment:
+in an isolated virtual environment:
 
 ```bash
-python -m pip install "command-vault-mcp==0.9.1"
+uv venv --python 3.11 .venv
+uv pip install --python .venv/bin/python3 "command-vault-mcp==0.9.1"
+source .venv/bin/activate
 ```
 
 PyPI and GitHub releases are published separately. Git release `v1.0.1` contains the research
@@ -237,26 +239,18 @@ vault stats
 vault maintain --all                     # VACUUM + ANALYZE + FTS optimization
 ~~~
 
-## MCP Server Setup
+## Add to an MCP client
 
 Use the interpreter from the environment where Command Vault is installed, and an existing
-initialized database. For Claude Code, using its
-[stdio registration syntax](https://code.claude.com/docs/en/mcp#option-3-add-a-local-stdio-server):
-
-~~~bash
-claude mcp add \
-  --env "VAULT_DB=$HOME/.local/share/command-vault/vault.db" "WRITEUPS=$HOME/writeups" \
-  --transport stdio --scope user command-vault \
-  -- /absolute/path/to/command-vault/.venv/bin/python -m command_vault.server
-~~~
-
-For clients using `mcpServers` JSON configuration, add an entry such as:
+initialized database. Register `command-vault` as a local **stdio** server in your MCP client's
+settings. Configuration format and location depend on the client. For clients that accept
+`mcpServers` JSON, use:
 
 ~~~json
 {
   "mcpServers": {
     "command-vault": {
-      "command": "/absolute/path/to/command-vault/.venv/bin/python",
+      "command": "/absolute/path/to/.venv/bin/python3",
       "args": ["-m", "command_vault.server"],
       "env": {
         "VAULT_DB": "~/.local/share/command-vault/vault.db",
@@ -268,9 +262,13 @@ For clients using `mcpServers` JSON configuration, add an entry such as:
 }
 ~~~
 
-Replace the interpreter path, including `.venv-v2` if that is your chosen environment. Command Vault
-expands `~` in its database/source settings. Other clients use their own configuration format.
-Reconnect the client after changing the server environment or tool schemas.
+Replace the command with the absolute path to the virtual environment's Python interpreter. For a
+source checkout, this is `/path/to/command-vault/.venv/bin/python3` after `uv sync`; use `.venv-v2`
+instead if that is your chosen environment. For a PyPI install, use the `.venv` created during
+installation. Command Vault expands `~` in its database and source settings. If your client uses a
+different configuration format, enter the same command, arguments, and environment variables through
+its MCP server settings. Confirm the server appears in the client's MCP server list, and reconnect
+after changing its environment or tool schemas.
 
 ### Environment Variables
 
