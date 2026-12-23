@@ -36,7 +36,8 @@ def _integrity(connection):
     return 'ok'
 
 
-def build_candidate(baseline: Path, candidate: Path, bundles: Path | Sequence[Path], managed_root: Path | None = None) -> dict:
+def build_candidate(baseline: Path, candidate: Path, bundles: Path | Sequence[Path], managed_root: Path | None = None,
+                    replace_sources: Sequence[str] = ()) -> dict:
     baseline = Path(baseline).absolute()
     candidate = Path(candidate).absolute()
     if isinstance(bundles, (str, os.PathLike)):
@@ -82,6 +83,8 @@ def build_candidate(baseline: Path, candidate: Path, bundles: Path | Sequence[Pa
                 os.close(descriptor)
         db = Database(str(candidate))
         indexer = ResearchIndexer(db, managed_root=managed_root)
+        # Only the new candidate is modified; the baseline is opened read-only.
+        replaced = {name: indexer.remove_collection(name) for name in replace_sources}
         totals, redactions = Counter(), Counter()
         for collection_root in collection_roots:
             result = asdict(indexer.index_directory(collection_root))
@@ -103,7 +106,7 @@ def build_candidate(baseline: Path, candidate: Path, bundles: Path | Sequence[Pa
             'candidate_sha256': candidate_hash, 'candidate_bytes': candidate_size,
             'schema_version': version, 'integrity_check': integrity,
             'foreign_key_violations': violations, 'index': index_report,
-            'collections': len(collection_roots),
+            'collections': len(collection_roots), 'replaced_documents': replaced,
             'stats': db.get_stats().model_dump(),
         }
     finally:
@@ -117,9 +120,12 @@ def main(argv=None):
     parser.add_argument('--candidate', type=Path, required=True)
     parser.add_argument('--bundles', type=Path, action='append', required=True)
     parser.add_argument('--managed-root', type=Path, help='Existing managed root containing normalized bundles')
+    parser.add_argument('--replace-source', action='append', default=[],
+                        help='Remove this research source from the candidate before importing (repeatable)')
     args = parser.parse_args(argv)
     try:
-        report = build_candidate(args.baseline, args.candidate, args.bundles, managed_root=args.managed_root)
+        report = build_candidate(args.baseline, args.candidate, args.bundles, managed_root=args.managed_root,
+                                 replace_sources=args.replace_source)
     except (OSError, ValueError, sqlite3.Error):
         # Failures can involve untrusted filenames or parser input. Leave the
         # candidate intact and report no source content or local paths.

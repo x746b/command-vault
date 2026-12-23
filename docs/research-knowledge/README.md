@@ -21,6 +21,8 @@ records, model transcripts, or operator environment notes.
   syzbot, nofuzz, and CyberGym-enrichment contracts.
 - [`EXPLOITBENCH-IMPORT.md`](EXPLOITBENCH-IMPORT.md) — methodology and
   metadata-only V8 target ingestion.
+- [`PAYLOADS-IMPORT.md`](PAYLOADS-IMPORT.md) — PayloadsAllTheThings selection,
+  search sharing, and refresh procedure.
 - [`EVALUATION.md`](EVALUATION.md) — release-independent acceptance checks.
 - [`MIGRATION.md`](MIGRATION.md) — safe schema migration and rollback model.
 - [`SAFE-INDEXING.md`](SAFE-INDEXING.md) — supported incremental personal

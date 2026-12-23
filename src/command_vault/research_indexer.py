@@ -75,6 +75,24 @@ class ResearchIndexer:
         sanitized = self.security.sanitize_text(protected, source_file='research document')
         return sanitized.replace(marker, 'DEDUP_TOKEN:')
 
+    def remove_collection(self, name):
+        """Delete one research source so a different pinned revision can replace it.
+
+        Returns the number of removed documents. Other sources are untouched.
+        """
+        with self.db.transaction():
+            with self.db._get_connection() as conn:
+                row = conn.execute('SELECT id,source_kind FROM source_collections WHERE name=?', (name,)).fetchone()
+                if row is None or row['source_kind'] != 'research':
+                    raise ValueError('Research source collection to replace was not found')
+                documents = [item['id'] for item in conn.execute(
+                    'SELECT id FROM writeups WHERE source_collection_id=? ORDER BY id', (row['id'],))]
+                for writeup_id in documents:
+                    self._clear_children(conn, writeup_id)
+                    conn.execute('DELETE FROM writeups WHERE id=?', (writeup_id,))
+                conn.execute('DELETE FROM source_collections WHERE id=?', (row['id'],))
+        return len(documents)
+
     def index_directory(self, root):
         root = Path(root)
         if root.is_symlink() or not root.is_dir():

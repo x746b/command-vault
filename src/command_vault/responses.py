@@ -143,6 +143,7 @@ class KnowledgeHit(Record):
     content: str
     source: KnowledgeSource
     question_only: bool = False
+    partial_match: bool = False
     score: float
     has_more_context: bool = True
     truncated: bool = False

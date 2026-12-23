@@ -1,5 +1,6 @@
 """Bounded evidence retrieval and source-context access over the existing index."""
 
+from collections import deque
 import hashlib
 import itertools
 import os
@@ -39,6 +40,46 @@ def _managed_document(filepath, expected_hash):
         return data.decode('utf-8', errors='strict'), 'managed', digest
     except UnicodeDecodeError:
         return None, 'snapshot_changed', digest
+
+
+# Bulk payload collections answer most web queries on their own. In the default
+# scope they share each window of results with the operator's own writeups.
+_REFERENCE_KIND = 'payload-reference'
+_REFERENCE_WINDOW = 5
+_REFERENCE_CAP = 2
+# When only references match every term, a few personal writeups matching some
+# terms are added. Full matches keep the larger share of the window.
+_PARTIAL_LIMIT = 3
+_REFERENCE_CAP_WITH_PARTIALS = 3
+
+
+def share_reference_results(rows, is_reference, cap=_REFERENCE_CAP):
+    """Reorder ranked rows so each window holds at most the cap of references.
+
+    Excess references are deferred, never dropped, and fill a window once no
+    other rows remain. The order is independent of page size, so offsets stay
+    valid across cursors.
+    """
+    rows = iter(rows)
+    deferred = deque()
+    while True:
+        used = 0
+        for _slot in range(_REFERENCE_WINDOW):
+            if deferred and used < cap:
+                row = deferred.popleft()
+                used += 1
+            else:
+                for row in rows:
+                    if not is_reference(row):
+                        break
+                    if used < cap:
+                        used += 1
+                        break
+                    deferred.append(row)
+                else:
+                    yield from deferred
+                    return
+            yield row
 
 
 def bounded_page(rows, query='', max_chars=12000, **kwargs):
@@ -147,6 +188,7 @@ class Knowledge:
             if default_scope:
                 filters.append('(w.document_kind IS NULL OR w.document_kind<>?)')
                 params.append('diagnostic-reference')
+                select += ',w.document_kind'
             where = (' AND ' + ' AND '.join(filters)) if filters else ''
             if 'operational_stage' in applied_filters:
                 conn.create_function('_knowledge_stage_normalize', 1,
@@ -165,11 +207,11 @@ class Knowledge:
                         [quote(term), *params]).fetchone()]
             unmatched_query = absent(query_terms)
             unmatched_required = absent(required)
-            def fetch(operator):
+            def fetch(operator, extra=''):
                 match = '(' + f' {operator} '.join(map(quote, tokens)) + ')'
                 if required:
                     match += ' AND ' + ' AND '.join(map(quote, required))
-                return conn.execute(select+base+where+' ORDER BY score,ch.id', [match, *params])
+                return conn.execute(select+base+where+extra+' ORDER BY score,ch.id', [match, *params])
             rows = fetch('AND')
             first = rows.fetchone()
             mode = 'all_terms'
@@ -177,9 +219,25 @@ class Knowledge:
                 rows = fetch('OR')
                 first = rows.fetchone()
                 mode = 'any_terms'
+            partials = []
+            if default_scope and mode == 'all_terms' and first is not None and len(tokens) > 1:
+                match = ' AND '.join(map(quote, [*tokens, *required]))
+                counts = conn.execute(
+                    'SELECT COUNT(*),SUM(w.document_kind IS ?),SUM(w.writeup_type<>?)' + base + where,
+                    [_REFERENCE_KIND, 'research', match, *params]).fetchone()
+                if counts[1] and not counts[2]:
+                    # Only references matched fully: nothing here can repeat a
+                    # full match, because no personal writeup is one.
+                    partials = list(itertools.islice(fetch('OR', " AND w.writeup_type<>'research'"), _PARTIAL_LIMIT))
+            partial_ids = {row['id'] for row in partials}
             def records():
                 seen = set()
-                for row in itertools.chain([first] if first is not None else [], rows):
+                ranked = itertools.chain([first] if first is not None else [], rows, partials)
+                if default_scope:
+                    ranked = share_reference_results(
+                        ranked, lambda row: row['document_kind'] == _REFERENCE_KIND,
+                        _REFERENCE_CAP_WITH_PARTIALS if partials else _REFERENCE_CAP)
+                for row in ranked:
                     digest = hashlib.sha256(row['content'].encode()).hexdigest()
                     if digest in seen:
                         continue
@@ -188,6 +246,7 @@ class Knowledge:
                     yield KnowledgeHit(reference=f"chunk:{row['id']}@{row['document_id']}.{row['content_hash'] or 'legacy'}",
                         id=row['id'], section=row['section'], content=row['excerpt'],
                         question_only=len(content)<500 and content.endswith('?'), score=row['score'],
+                        partial_match=row['id'] in partial_ids,
                         source={'document_id':row['document_id'], 'filename':row['filename'],
                                 'writeup_type':row['writeup_type'], 'indexed_at':row['indexed_at'], 'revision':row['content_hash']})
             return paginate(records(), position, KnowledgePage, query, limit, max_chars, match_mode=mode,
@@ -196,6 +255,8 @@ class Knowledge:
                 unmatched_terms=list(dict.fromkeys(unmatched_query + unmatched_required)),
                 notice='Ranking is relative, not confidence. Read context before relying on an excerpt.'
                        + (' Query broadened to any term; required_terms were preserved.' if mode=='any_terms' else '')
+                       + (' Only payload references matched every term; results with partial_match=true are '
+                          'personal writeups matching some terms.' if partials else '')
                        + (' Diagnostic references excluded; use type research or a structured filter.' if default_scope else ''))
 
     def read_context(self, reference, offset=0, max_chars=8000):

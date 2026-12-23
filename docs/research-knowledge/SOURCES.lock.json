@@ -75,6 +75,16 @@
       "normalized_import_status": "excluded",
       "exclusion_reason": "license is unset and historical model runs are outside the accepted command-vault product scope",
       "excluded_content": ["runs", "javascript", "models", "seeds", "images", "grade events", "audit results", "transcripts", "tool calls"]
+    },
+    {
+      "name": "payloadsallthethings",
+      "kind": "repository",
+      "url": "https://github.com/swisskyrepo/PayloadsAllTheThings.git",
+      "revision": "22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a",
+      "license_expression": "MIT",
+      "license_scope": "repository content; Copyright (c) 2019 Swissky and contributors",
+      "selected_documents": 104,
+      "excluded_content": ["Methodology and Resources", "attached files", "references", "labs", "link-only tool sections"]
     }
   ]
 }

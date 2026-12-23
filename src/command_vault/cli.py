@@ -438,6 +438,8 @@ def format_output(command: str, result, args=None):
                 print(f"Source: {item['source']['filename']} [{item.get('section', '')}]")
             if item.get('question_only'):
                 print('Question-only result; no answer established.')
+            if item.get('partial_match'):
+                print('Partial match: this writeup matches only some query terms.')
             print(item.get('content') or item.get('notice', ''))
         if result['truncated']:
             print('\nResults truncated; use vault context with a returned reference for more.')

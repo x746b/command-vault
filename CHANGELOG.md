@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- PayloadsAllTheThings adapter (`payload-reference` documents), searchable as text only.
+- Default knowledge search limits payload references to two per five results while other matches remain.
+- When only payload references match every term, the closest personal writeups are added and flagged
+  `partial_match`.
+- `build_research_candidate.py --replace-source` replaces a pinned source revision in a new candidate.
+
 ## 1.0.1 — 2026-09-13
 
 ### Changed
