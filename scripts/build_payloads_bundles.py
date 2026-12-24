@@ -3,36 +3,15 @@
 import argparse
 import json
 from pathlib import Path
-import subprocess
 
+from command_vault.adapters.markdown_reference import verify_checkout
 from command_vault.adapters.payloads import PayloadsAllTheThingsAdapter
-
-
-def _git(repository, *arguments):
-    result = subprocess.run(['git', '-C', str(repository), *arguments],
-                            capture_output=True, text=True, check=False)
-    if result.returncode:
-        raise ValueError('Repository must be a readable git checkout')
-    return result.stdout.strip()
-
-
-def verify_checkout(repository, revision):
-    """The recorded revision must describe the bytes actually read."""
-    if _git(repository, 'rev-parse', 'HEAD') != revision:
-        raise ValueError('Repository HEAD does not match the requested revision')
-    if _git(repository, 'status', '--porcelain'):
-        raise ValueError('Repository checkout contains local changes')
 
 
 def build_bundles(repository: str | Path, revision: str, output: str | Path) -> dict:
     """Return JSON-safe aggregate counts without source content or paths."""
     verify_checkout(repository, revision)
-    report = PayloadsAllTheThingsAdapter(repository, revision).build(output)
-    return {
-        'bundle_count': len(report.bundles), 'topics': report.topics, 'sections': report.sections,
-        'dropped_sections': report.dropped_sections, 'padded_sections': report.padded_sections,
-        'empty_files': report.empty_files,
-    }
+    return PayloadsAllTheThingsAdapter(repository, revision).build(output).summary()
 
 
 def main(argv=None):

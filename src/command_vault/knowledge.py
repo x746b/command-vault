@@ -42,9 +42,16 @@ def _managed_document(filepath, expected_hash):
         return None, 'snapshot_changed', digest
 
 
-# Bulk payload collections answer most web queries on their own. In the default
+# Bulk reference collections answer many queries on their own. In the default
 # scope they share each window of results with the operator's own writeups.
-_REFERENCE_KIND = 'payload-reference'
+_REFERENCE_KINDS = ('payload-reference', 'technique-reference')
+# Single-product references mention general techniques such as NTLM relay on every
+# page, so the default scope includes them only for queries about that product.
+_PRODUCT_REFERENCE_KIND = 'technique-reference'
+_PRODUCT_QUERY = re.compile(
+    r'sccm|\b(?:mecm|configmgr|configuration manager|cmpivot|adminservice|pxethief|distribution points?|'
+    r'management points?|network access accounts?|client push|(?:coerce|cred|elevate|exec|recon|takeover)-\d)\b',
+    re.IGNORECASE)
 _REFERENCE_WINDOW = 5
 _REFERENCE_CAP = 2
 # When only references match every term, a few personal writeups matching some
@@ -188,6 +195,9 @@ class Knowledge:
             if default_scope:
                 filters.append('(w.document_kind IS NULL OR w.document_kind<>?)')
                 params.append('diagnostic-reference')
+                if not _PRODUCT_QUERY.search(' '.join([query, *required])):
+                    filters.append('(w.document_kind IS NULL OR w.document_kind<>?)')
+                    params.append(_PRODUCT_REFERENCE_KIND)
                 select += ',w.document_kind'
             where = (' AND ' + ' AND '.join(filters)) if filters else ''
             if 'operational_stage' in applied_filters:
@@ -223,8 +233,8 @@ class Knowledge:
             if default_scope and mode == 'all_terms' and first is not None and len(tokens) > 1:
                 match = ' AND '.join(map(quote, [*tokens, *required]))
                 counts = conn.execute(
-                    'SELECT COUNT(*),SUM(w.document_kind IS ?),SUM(w.writeup_type<>?)' + base + where,
-                    [_REFERENCE_KIND, 'research', match, *params]).fetchone()
+                    'SELECT COUNT(*),SUM(w.document_kind IN (?,?)),SUM(w.writeup_type<>?)' + base + where,
+                    [*_REFERENCE_KINDS, 'research', match, *params]).fetchone()
                 if counts[1] and not counts[2]:
                     # Only references matched fully: nothing here can repeat a
                     # full match, because no personal writeup is one.
@@ -235,7 +245,7 @@ class Knowledge:
                 ranked = itertools.chain([first] if first is not None else [], rows, partials)
                 if default_scope:
                     ranked = share_reference_results(
-                        ranked, lambda row: row['document_kind'] == _REFERENCE_KIND,
+                        ranked, lambda row: row['document_kind'] in _REFERENCE_KINDS,
                         _REFERENCE_CAP_WITH_PARTIALS if partials else _REFERENCE_CAP)
                 for row in ranked:
                     digest = hashlib.sha256(row['content'].encode()).hexdigest()
@@ -255,7 +265,7 @@ class Knowledge:
                 unmatched_terms=list(dict.fromkeys(unmatched_query + unmatched_required)),
                 notice='Ranking is relative, not confidence. Read context before relying on an excerpt.'
                        + (' Query broadened to any term; required_terms were preserved.' if mode=='any_terms' else '')
-                       + (' Only payload references matched every term; results with partial_match=true are '
+                       + (' Only public references matched every term; results with partial_match=true are '
                           'personal writeups matching some terms.' if partials else '')
                        + (' Diagnostic references excluded; use type research or a structured filter.' if default_scope else ''))
 

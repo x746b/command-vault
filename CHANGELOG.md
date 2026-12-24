@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Misconfiguration Manager adapter and `build_sccm_bundles.py` for SCCM attack techniques
+  (`technique-reference` documents), searchable as text only.
+- Default knowledge search includes SCCM references only for queries about SCCM.
+- Markdown reference adapters share one base class. PayloadsAllTheThings output is unchanged.
+
 ## 1.1.0 — 2026-12-24
 
 ### Added

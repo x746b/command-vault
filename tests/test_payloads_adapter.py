@@ -7,7 +7,8 @@ import subprocess
 
 import pytest
 
-from command_vault.adapters.payloads import PayloadsAllTheThingsAdapter, parse_sections
+from command_vault.adapters.markdown_reference import parse_sections
+from command_vault.adapters.payloads import PayloadsAllTheThingsAdapter
 from command_vault.database import Database
 from command_vault.documents import knowledge_chunks
 from command_vault.knowledge import Knowledge, share_reference_results

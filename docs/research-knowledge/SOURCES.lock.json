@@ -85,6 +85,16 @@
       "license_scope": "repository content; Copyright (c) 2019 Swissky and contributors",
       "selected_documents": 104,
       "excluded_content": ["Methodology and Resources", "attached files", "references", "labs", "link-only tool sections"]
+    },
+    {
+      "name": "misconfiguration-manager",
+      "kind": "repository",
+      "url": "https://github.com/subat0mik/Misconfiguration-Manager.git",
+      "revision": "20aee757f63b297a789585120addc30e5b430930",
+      "license_expression": "GPL-3.0",
+      "license_scope": "repository content; imported locally, never redistributed here",
+      "selected_documents": 35,
+      "excluded_content": ["defense-techniques", "presentations", "MisconfigurationManager.ps1", "references"]
     }
   ]
 }
