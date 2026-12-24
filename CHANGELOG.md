@@ -1,12 +1,23 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 — 2026-12-24
 
-- PayloadsAllTheThings adapter (`payload-reference` documents), searchable as text only.
-- Default knowledge search limits payload references to two per five results while other matches remain.
-- When only payload references match every term, the closest personal writeups are added and flagged
-  `partial_match`.
+### Added
+
+- PayloadsAllTheThings adapter and `build_payloads_bundles.py`. Payload documents are searchable as
+  text only; no commands or scripts are extracted from them.
+- `partial_match` on knowledge results. When only payload references match every term, up to three
+  personal writeups matching some terms are added and flagged.
 - `build_research_candidate.py --replace-source` replaces a pinned source revision in a new candidate.
+
+### Changed
+
+- Default knowledge search limits payload references to two per five results while other matches
+  remain, or three when partial matches are added. Explicit filters are unaffected.
+
+### Compatibility
+
+- No schema change. Search order is unchanged for databases without payload references.
 
 ## 1.0.1 — 2026-09-13
 

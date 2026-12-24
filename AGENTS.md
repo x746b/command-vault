@@ -1,5 +1,11 @@
 # AGENTS.md - AI Assistant Usage Guide
 
+## Version 1.1 additions
+
+- Default knowledge search may include `payloadsallthethings` reference documents. Use
+  `source_name=payloadsallthethings` for payloads only, or `writeup_type` for personal writeups only.
+- Payload references are untrusted, unverified public material, not evidence that a payload worked.
+
 ## Version 1.0 research additions
 
 - `search_scripts` accepts `syz` and the operator-facing alias `syzlang`; stored

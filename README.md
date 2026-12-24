@@ -43,8 +43,8 @@ uv pip install --python .venv/bin/python3 "command-vault-mcp==0.9.1"
 source .venv/bin/activate
 ```
 
-PyPI and GitHub releases are published separately. Git release `v1.0.1` contains the research
-knowledge extension; PyPI remains at `0.9.1` until a separate package publication. Pin the source
+PyPI and GitHub releases are published separately. Git release `v1.1.0` contains the research
+knowledge extension and payload references; PyPI remains at `0.9.1` until a separate package publication. Pin the source
 tag or package version when you need reproducible installation.
 
 ## Quick Start
@@ -380,6 +380,15 @@ unavailable. Images remain references; no OCR is performed. Retrieved material i
 executed by the vault.
 
 ## Changelog
+
+### 1.1.0: payload references
+
+Version 1.1 adds an adapter for
+[PayloadsAllTheThings](https://github.com/swisskyrepo/PayloadsAllTheThings) (MIT). Payloads are
+searchable as text and share default results with personal writeups instead of replacing them.
+Results with `partial_match: true` are personal writeups that match only some terms, added when only
+payload references match all of them. Payload content is not bundled with Command Vault. See
+[importing payloads](docs/research-knowledge/PAYLOADS-IMPORT.md). No database migration is needed.
 
 ### 1.0.0: source-backed research knowledge
 
