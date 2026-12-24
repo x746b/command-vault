@@ -1,11 +1,22 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 — 2026-12-24
+
+### Added
 
 - Misconfiguration Manager adapter and `build_sccm_bundles.py` for SCCM attack techniques
   (`technique-reference` documents), searchable as text only.
-- Default knowledge search includes SCCM references only for queries about SCCM.
+
+### Changed
+
+- Default knowledge search includes SCCM references only when a query names the product, one of its
+  components, or a technique ID such as `CRED-1`.
 - Markdown reference adapters share one base class. PayloadsAllTheThings output is unchanged.
+- `PayloadsAdapterReport` is replaced by `MarkdownReferenceReport`.
+
+### Compatibility
+
+- No schema change. Search is unchanged for databases without SCCM references.
 
 ## 1.1.0 — 2026-12-24
 

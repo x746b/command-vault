@@ -43,8 +43,8 @@ uv pip install --python .venv/bin/python3 "command-vault-mcp==0.9.1"
 source .venv/bin/activate
 ```
 
-PyPI and GitHub releases are published separately. Git release `v1.1.0` contains the research
-knowledge extension and payload references; PyPI remains at `0.9.1` until a separate package publication. Pin the source
+PyPI and GitHub releases are published separately. Git release `v1.2.0` contains the research
+knowledge extension, payload references, and SCCM techniques; PyPI remains at `0.9.1` until a separate package publication. Pin the source
 tag or package version when you need reproducible installation.
 
 ## Quick Start
@@ -380,6 +380,14 @@ unavailable. Images remain references; no OCR is performed. Retrieved material i
 executed by the vault.
 
 ## Changelog
+
+### 1.2.0: SCCM techniques
+
+Version 1.2 adds an adapter for the SCCM attack techniques in
+[Misconfiguration Manager](https://github.com/subat0mik/Misconfiguration-Manager) (GPL-3.0). They
+appear in default search only for queries about SCCM, so general queries keep their results. The
+content is not bundled with Command Vault. See
+[importing SCCM techniques](docs/research-knowledge/SCCM-IMPORT.md). No database migration is needed.
 
 ### 1.1.0: payload references
 

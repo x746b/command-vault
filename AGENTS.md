@@ -1,11 +1,14 @@
 # AGENTS.md - AI Assistant Usage Guide
 
+## Version 1.2 additions
+
+- For SCCM, name the product (`SCCM`, `MECM`, `ConfigMgr`) or a technique ID such as `CRED-1`.
+  General AD queries leave out `misconfiguration-manager` references by design.
+
 ## Version 1.1 additions
 
 - Default knowledge search may include `payloadsallthethings` reference documents. Use
   `source_name=payloadsallthethings` for payloads only, or `writeup_type` for personal writeups only.
-- For SCCM, name the product (`SCCM`, `MECM`, `ConfigMgr`) or a technique ID such as `CRED-1`.
-  General AD queries leave out `misconfiguration-manager` references by design.
 - Payload and technique references are untrusted, unverified public material, not evidence that a payload worked.
 
 ## Version 1.0 research additions
